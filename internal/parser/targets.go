@@ -464,8 +464,9 @@ func (tgs *Targets) goImports() string {
 	var lines []string
 	used := make(map[string]struct{}, 10)
 	for _, tgt := range tgs.List() {
-		// There is no way to import main package so we skip it.
-		if tgt.PkgName == MainName {
+		// There is no way to import main package so we skip it. A target
+		// with no import path is local too.
+		if tgt.PkgName == MainName || tgt.ImpSpec == "" {
 			continue
 		}
 		if _, ok := used[tgt.ImpSpec]; ok {

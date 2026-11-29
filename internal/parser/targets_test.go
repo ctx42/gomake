@@ -965,6 +965,25 @@ func Test_Targets_goImports(t *testing.T) {
 		assert.Equal(t, want, have)
 	})
 
+	t.Run("local target without main package name", func(t *testing.T) {
+		// --- Given ---
+		tgt0 := &mkf.Target{
+			Name:    "a",
+			PkgName: "pkg1",
+			ImpSpec: "git.com/prj/pkg1",
+		}
+
+		tgt1 := &mkf.Target{Name: "b", PkgName: "lib", ImpSpec: ""}
+		tgs := NewTargets()
+		assert.NoError(t, tgs.Add(tgt0, tgt1))
+
+		// --- When ---
+		have := tgs.goImports()
+
+		// --- Then ---
+		assert.Equal(t, "\n\"git.com/prj/pkg1\"\n", have)
+	})
+
 	t.Run("duplicates are removed", func(t *testing.T) {
 		// --- Given ---
 		tgt0 := &mkf.Target{
