@@ -1,3 +1,9 @@
+## v0.32.1 (Sun, 29 Nov 2026 14:50:30 UTC)
+- test(clitest): turn off Go telemetry in the test environment.
+- chore: add CLAUDE.md pointing to AGENTS.md.
+- fix(parser): skip targets with no import path in goImports.
+- fix(cli): compile makefiles as package main beside another package.
+
 ## v0.32.0 (Tue, 24 Nov 2026 14:38:22 UTC)
 - docs(agents): document inlined runtime and test gotchas.
 - docs(agents): record lint config and pkg/gomake API policy.
