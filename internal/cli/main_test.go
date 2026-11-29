@@ -1752,6 +1752,48 @@ func Test_Main(t *testing.T) {
 		assert.Equal(t, "message=hello-from-config", tst.Stdout())
 	})
 
+	t.Run("local target beside other package", func(t *testing.T) {
+		// --- Given ---
+		// The source folder holds a normal Go package next to the makefile,
+		// so "go list" names that package, not "main".
+		tst := ringtest.New(t, ring.WithEnv(gmt.TestEnv(t))).WetStdout()
+
+		mkfSrc := "//go:build gomake\n" +
+			"\n" +
+			"package main\n" +
+			"\n" +
+			"import (\n" +
+			"\t\"context\"\n" +
+			"\n" +
+			"\t\"github.com/ctx42/ring/pkg/ring\"\n" +
+			")\n" +
+			"\n" +
+			"func Hello(_ context.Context, rng *ring.Ring) error {\n" +
+			"\t_, err := rng.Stdout().Write([]byte(\"hello\"))\n" +
+			"\treturn err\n" +
+			"}\n"
+		prj := gmt.NewProject(t)
+		prj.GoModInit()
+		oskit.Write(t, mkfSrc, prj.Root(), mkf.MakefileMain)
+		oskit.Write(t, "package lib\n", prj.Root(), "lib.go")
+		prj.UseGomakeSrc(modkit.Root())
+		prj.GoModTidy()
+		prj.Close()
+
+		rng := tst.Ring(
+			"--src", prj.Root(),
+			"--tmp", prj.TempDir(),
+			"hello",
+		)
+
+		// --- When ---
+		have := Main(t.Context(), rng, "1.2.3", builtin.Empty())
+
+		// --- Then ---
+		assert.Equal(t, 0, have)
+		assert.Equal(t, "hello", tst.Stdout())
+	})
+
 	t.Run("sets contract env", func(t *testing.T) {
 		// --- Given ---
 		// --version returns early after EnvSet of the public contract keys.

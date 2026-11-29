@@ -73,11 +73,13 @@ func newGoMake(rng *ring.Ring, cfg *config) (gmk *goMake, err error) {
 	}()
 
 	// Build a synthetic Package for the build dir from the already-known file
-	// list — avoids a second "go list" subprocess call. Name must be set so
-	// targets get PkgName = "main" and are not included as external imports.
+	// list — avoids a second "go list" subprocess call. Name must be "main"
+	// so targets get PkgName = "main" and are not included as external
+	// imports. The makefiles always compile as package main; the source
+	// folder's package name can differ when it also holds a normal package.
 	buildPkg := &parser.Package{
 		ImpPath: gmk.cu.BuildDir,
-		Name:    gmk.cu.SrcPkg.Name,
+		Name:    parser.MainName,
 		Files:   gmk.cu.MkfNames,
 	}
 	var pmf *parser.Makefile
