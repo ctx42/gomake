@@ -27,7 +27,9 @@ func goListDir(t tester.T, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// copyTree recursively copies src into dst, skipping the .git and dist trees.
+// copyTree recursively copies src into dst, skipping .git and the dist tree. In
+// a git worktree .git is a file naming the real repository: with a copy of it,
+// git commands run in dst would change that repository.
 func copyTree(t tester.T, src, dst string) {
 	t.Helper()
 	walk := func(path string, d fs.DirEntry, err error) error {
@@ -37,6 +39,9 @@ func copyTree(t tester.T, src, dst string) {
 		rel, err := filepath.Rel(src, path)
 		if err != nil {
 			return err
+		}
+		if d.Name() == ".git" && !d.IsDir() {
+			return nil
 		}
 		if d.IsDir() {
 			if d.Name() == ".git" || rel == "dist" {
