@@ -66,29 +66,8 @@ go test ./pkg/gomake -run 'Test_(Path|File)'
   assert.NoError, assert.ErrorIs, assert.Equal, etc.). Tests are table-driven
   where practical and use golden files (*.gld) under testdata/ for parser
   output.
-
-### Test Function Naming
-
-Each (exported or unexported) function or method must have a corresponding
-test:
-
-- Package-level functions: `Test_<FunctionName>`
-- Methods on a type: `Test_<Type>_<Method>`
-
-When using table-driven style, append `_tabular`, or split success and error
-cases:
-
-- `Test_goBinPath_success_tabular(t *testing.T)`
-- `Test_goBinPath_error_tabular(t *testing.T)`
-- `Test_Equal_tabular(t *testing.T)`
-
-See also the rules in `docs` from ctx42/testing for subtest name safety
-(avoid `()*#$?<>|:,;` etc in t.Run names; prefer alphanum, space, `-`, `_`,
-`/`). Use `// --- Given ---`, `// --- When ---`, `// --- Then ---` inside
-subtests.
-
-When testing assertion helpers themselves, use `tester.Spy` instead of raw
-`*testing.T`.
+- **Test names and layout**: `code:style` (`Test_<Func>`,
+  `Test_<Type>_<Method>`, `_tabular`, Given/When/Then, `tester.Spy`).
 - **Errors**: Define exported sentinel vars (`var ErrX = errors.New(...)`).
   Wrap with `%w`. Use `errors.Is` / `errors.As`. See
   internal/mkf/helpers.go:ExitCode plus the `ErrPickTarget`/`ErrUnkTarget`
@@ -132,7 +111,7 @@ When testing assertion helpers themselves, use `tester.Spy` instead of raw
 
 - Symlinks in testdata must be real symlinks (git stores mode 120000).
   `pkg/gomake/testdata/file0_link.txt -> file0.txt` is required for sys tests.
-  If tests fail with "no such file", restore with `git checkout -- ...`.
+  If tests fail with "no such file", create the link again with `ln -s`.
 - `go mod tidy` will currently upgrade ctx42/ring and ctx42/testing beyond the
   committed pins (go.mod on disk drifts from HEAD). Be aware when diffing.
 - `BuildTag` is defined in internal/parser and re-exported by internal/cli
@@ -221,24 +200,8 @@ When testing assertion helpers themselves, use `tester.Spy` instead of raw
 Large or complex changes usually touch parser + core + gomake together because
 of the codegen + runtime contract.
 
-For the end-to-end runtime and install flow (how `gomake` compiles and runs a
-user's makefile, how `cmd/install` works, and how external targets are wired
-in), see `dev/README.md`.
+## Working Rules
 
-## For AI Agents (Grok etc.)
-
-- **Discovery first**: Use `list_dir`, `grep` (with glob excludes for
-  testdata/* and *_test.go), targeted `read_file` with offset/limit, and
-  terminal commands. Avoid reading multi-thousand-line test files wholesale.
-- **Scope discipline**: When the user (or parent orchestrator) supplies
-  `packages`, `max_issues`, `depth`, or `plan_only`, respect them exactly.
-  Default to producing a plan + estimates before broad godoc, benchmark, or
-  systematic fix passes.
-- **Verification**: After edits, run `go test ./...` (and targeted if faster).
-  Consider the check-work skill for self-review of diffs. Prefer `go test
-  -run=...` loops during iteration.
-- **Changes**: Use `search_replace` for precise edits. Keep prose under ~80
-  columns where practical (especially in .md files).
 - **CHANGELOG.md and VER**: Never create, edit, or delete them; the
   maintainer's release tooling owns both.
 - **Docs site**: When a change alters anything the Hugo site describes
@@ -247,24 +210,7 @@ in), see `dev/README.md`.
   edits separate from code edits so they commit on their own. Never edit
   generated output (`docs/public/`, `docs/resources/`).
 - **AGENTS.md**: Keep this file up to date when project conventions, risky
-  areas, or workflows change. It is read during discovery by quality skills.
-- **Token hygiene**: For reviews or remediation, follow the `/go-review`
-  pattern: plan first, cap findings, use TaskCreate/TaskUpdate for multi-step
-  work, report actual files read + rough cost at end.
-- Do not start exhaustive work on the whole module without explicit approval
-  of scope/budget.
-
-## Recommended Skills / Slash Commands
-
-- `/go-style` before writing or editing any `.go` file — it is the enforced,
-  project-specific style guide.
-- `/go-review` when edits are complete: a done-time quality review of the diff,
-  a package, or the whole module. Scope it with `packages=["internal/parser"]`,
-  `max_issues`, `depth`, or `plan_first`; use its opt-in fix path to apply
-  findings and run the suite.
-- `/go-cover` to raise test coverage one function at a time.
-- Use `TaskCreate`/`TaskUpdate` for any task with 3+ steps or touching 4+
-  packages.
+  areas, or workflows change.
 
 ## Other Notes
 
@@ -290,8 +236,9 @@ in), see `dev/README.md`.
   `targets.yaml`, so the tree stays clean and the install is re-runnable.
   Snapshot restore runs on clean return (success or error) via `defer` only —
   hard interrupt (SIGINT/SIGKILL) can skip it and leave generated files dirty;
-  recover with `git checkout -- targets.yaml internal/builtin/targets.go
-  internal/builtin/data/targets_main.go_`. Signal-handler restore is a
+  then show the user the diff of `targets.yaml`,
+  `internal/builtin/targets.go`, and `internal/builtin/data/targets_main.go_`,
+  and restore them only on a yes. Signal-handler restore is a
   deliberate follow-up, not implemented.
 - Exit codes are documented in README (126=ErrPickTarget, 127=ErrUnkTarget,
   128+n=signal, etc.).
