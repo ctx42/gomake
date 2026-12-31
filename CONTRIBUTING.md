@@ -2,7 +2,7 @@
 
 Thanks for your interest in improving GoMake! This guide covers how to build,
 test, and submit changes. For the internal architecture and project-specific
-conventions, see [`AGENTS.md`](AGENTS.md) and [`dev/README.md`](dev/README.md).
+conventions, see [`AGENTS.md`](AGENTS.md).
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ conventions, see [`AGENTS.md`](AGENTS.md) and [`dev/README.md`](dev/README.md).
 - **golangci-lint** — required to run the linter locally (optional but
   recommended before opening a pull request).
 - For the documentation site under `docs/`: **Hugo (extended)** and
-  **Node.js ≥ 18**. See [`dev/README.md`](dev/README.md).
+  **Node.js ≥ 18**.
 
 ## Getting started
 
@@ -46,7 +46,7 @@ golangci-lint run ./...
 ```
 
 Some packages generate code. If you change core templates (`makefile.go`,
-`target.go`, `helpers.go` in `pkg/gomake`) or generator logic, regenerate:
+`target.go`, `helpers.go` in `internal/mkf`) or generator logic, regenerate:
 
 ```shell
 go generate ./internal/parser
