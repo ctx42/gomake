@@ -12,14 +12,16 @@ import (
 	"strings"
 
 	"github.com/ctx42/testing/pkg/tester"
+	"github.com/ctx42/testkit/pkg/oskit"
 )
 
 // TestEnv returns an environment with the minimum number of variables.
 //
 // GOCACHE and GOENV are derived from `go env`, and XDG_CONFIG_HOME is set to
-// an isolated empty temp directory so user-level gomake.yaml resolution never
-// reads the developer's real $HOME/.config/gomake/gomake.yaml. GOENV keeps
-// the `go env -w` settings, which would otherwise move with XDG_CONFIG_HOME.
+// an isolated temp directory so user-level gomake.yaml resolution never reads
+// the developer's real $HOME/.config/gomake/gomake.yaml. The directory holds
+// only the file that turns Go telemetry off. GOENV keeps the `go env -w`
+// settings, which would otherwise move with XDG_CONFIG_HOME.
 //
 // Variables copied from the current environment, when they are set:
 //   - GOROOT
@@ -38,16 +40,22 @@ func TestEnv(t tester.T) []string {
 
 	env := make([]string, 0, 10)
 
-	// Point user config at an empty dir; HOME stays real for git, but a real
+	// Point user config at a temp dir; HOME stays real for git, but a real
 	// $HOME/.config/gomake/gomake.yaml must not leak into config resolution.
-	// Telemetry is off: the go command writes it under XDG_CONFIG_HOME after
-	// it exits, which can make the temp dir cleanup fail.
+	cfgDir := t.TempDir()
+
+	// Turn Go telemetry off: a process the go command leaves behind writes it
+	// under XDG_CONFIG_HOME, which can make the temp dir cleanup fail. Only
+	// the mode file does it; the go command ignores GOTELEMETRY when set in
+	// the environment.
+	telDir := oskit.MkdirAll(t, cfgDir, "go", "telemetry")
+	oskit.Create(t, "off\n", telDir, "mode")
+
 	env = append(
 		env,
 		"GOCACHE="+goEnv(t, "GOCACHE"),
 		"GOENV="+goEnv(t, "GOENV"),
-		"GOTELEMETRY=off",
-		"XDG_CONFIG_HOME="+t.TempDir(),
+		"XDG_CONFIG_HOME="+cfgDir,
 	)
 
 	env = fromEnv("GOROOT", env)

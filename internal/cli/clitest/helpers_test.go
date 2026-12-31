@@ -30,11 +30,16 @@ func Test_TestEnv(t *testing.T) {
 		key, val, _ := strings.Cut(kv, "=")
 		env[key] = val
 	}
-	assert.Len(t, 0, oskit.List(t, env["XDG_CONFIG_HOME"]))
+	exekit.New(t, exekit.WithEnv(have)).ExeStdout("go", "env", "GOOS")
+	// Only the mode file: the go command wrote no telemetry of its own.
+	cfgDir := env["XDG_CONFIG_HOME"]
+	assert.Equal(t, []string{"d|go"}, oskit.List(t, cfgDir))
+	assert.Equal(t, []string{"d|telemetry"}, oskit.List(t, cfgDir, "go"))
+	haveLs := oskit.List(t, cfgDir, "go", "telemetry")
+	assert.Equal(t, []string{"mode"}, haveLs)
 	tspy.AssertExpectations() // Removes the XDG_CONFIG_HOME temp dir.
 	assert.Equal(t, goEnv(t, "GOCACHE"), env["GOCACHE"])
 	assert.Equal(t, goEnv(t, "GOENV"), env["GOENV"])
-	assert.Equal(t, "off", env["GOTELEMETRY"])
 
 	copied := []string{
 		"GOROOT",
@@ -53,8 +58,7 @@ func Test_TestEnv(t *testing.T) {
 		"TERM",
 		"SSH_AUTH_SOCK",
 	}
-	// Plus GOCACHE, GOENV, GOTELEMETRY and XDG_CONFIG_HOME.
-	want := len(copied) + 4
+	want := len(copied) + 3 // Plus GOCACHE, GOENV and XDG_CONFIG_HOME.
 	for _, key := range copied {
 		val, set := os.LookupEnv(key)
 		if !set {
